@@ -140,7 +140,7 @@ export class ApiStack extends cdk.Stack {
 
     new ssm.StringParameter(this, "ApiBaseUrlParameter", {
       parameterName: `/${PARAMETER_BASE_PATH}/api-base-url`,
-      stringValue: apiDomainName.name,
+      stringValue: `https://${apiDomainName.name}`,
     });
   }
 }
