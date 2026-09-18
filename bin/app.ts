@@ -4,7 +4,6 @@ import "dotenv/config";
 import { ApplicationStage } from "../lib/stages";
 
 const app = new cdk.App();
-cdk.Tags.of(app).add("Project", "Itala");
 
 const staging = new ApplicationStage(app, "ItalaStaging", {
   env: {
@@ -17,6 +16,7 @@ const staging = new ApplicationStage(app, "ItalaStaging", {
 });
 
 cdk.Tags.of(staging).add("Environment", "Staging");
+cdk.Tags.of(staging).add("Project", "Itala");
 
 const production = new ApplicationStage(app, "ItalaProduction", {
   env: {
@@ -29,3 +29,4 @@ const production = new ApplicationStage(app, "ItalaProduction", {
 });
 
 cdk.Tags.of(production).add("Environment", "Production");
+cdk.Tags.of(production).add("Project", "Itala");
