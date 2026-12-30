@@ -97,3 +97,20 @@ All parameters use the base path `/itala/` and are written by CDK stacks:
 | `/itala/api-function-s3-uri` | S3 URI for API function.zip |
 | `/itala/worker/*/function-name` | Worker Lambda function names |
 | `/itala/worker/*/function-s3-uri` | S3 URIs for worker artifacts |
+
+## Email Verification (Cognito)
+
+Sign-up uses Cognito's native 6-digit email confirmation-code flow (identity stack, `lib/stacks/identity.ts`):
+
+- `signInAliases: { email: true }` with `autoVerify: { email: true }` (`AutoVerifiedAttributes: [email]`). This makes Cognito send and track email verification; it does **not** auto-confirm the account.
+- `userVerification` is configured with `VerificationEmailStyle.CODE` (`CONFIRM_WITH_CODE`) and the template subject `Verify your Itala email` plus a body containing the `{####}` code placeholder. No email link template is configured.
+- The `PreSignUp` trigger returns the event unchanged and does not set `autoConfirmUser` or `autoVerifyEmail`. Users stay `UNCONFIRMED` until `ConfirmSignUp` succeeds; Cognito issues no tokens before confirmation, so protected API routes return `401`.
+- `PostConfirmation` fires after the code is confirmed; the existing `itala-workers` handler notifies Discord and returns the event unchanged.
+- PWA flow: `SignUp` → `ConfirmSignUp` with the 6-digit code → resend via `ResendConfirmationCode`; `SignIn` only after confirmation.
+
+### Sender, expiry, and resend notes
+
+- **Sender:** the user pool currently uses `UserPoolEmail.withCognito()` (`EmailSendingAccount: COGNITO_DEFAULT`), which sends from Cognito's default sender (`no-reply@verificationemail.com`) with Cognito's default daily email quota (50 emails per day per AWS account per Region, reset daily at 09:00 UTC). This is fine for development/staging bring-up but not intended for production sign-up volume. Branded sending requires the owner to decide an SES verified domain/from identity and then switch to `UserPoolEmail.withSES(...)` (with SES production access and quotas) — **pending owner decision; no domain or from address is invented here**.
+- **Expiry:** Cognito sign-up confirmation codes are valid for **24 hours** and Cognito does not expose a CDK/CloudFormation setting to shorten or configure that expiry. The template states 24 hours. The design guide 02 copy says "Codes expire after a short while" — that wording is not configurable to a shorter period through Cognito; either keep the guide copy as deliberately vague or update the guide to say the code expires after 24 hours.
+- **Resend:** the app calls `ResendConfirmationCode`. Cognito's quota is 5 resend requests per user per hour; exceeding it returns `LimitExceededException`. Resending invalidates the previous code.
+- **Branded SES follow-up:** owner needs to provide verified SES domain/from address, confirm SES production access, and approve moving to `withSES`; no custom auth Lambda is needed for the native code flow.

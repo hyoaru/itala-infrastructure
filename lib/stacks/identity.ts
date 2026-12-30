@@ -25,7 +25,17 @@ export class IdentityStack extends cdk.Stack {
       userPoolName: "itala",
       signInAliases: { email: true },
       selfSignUpEnabled: true,
+      // AutoVerifiedAttributes: Cognito sends an email verification code on sign-up.
+      // This is not auto-confirmation. The PreSignUp trigger returns the event
+      // unchanged (no autoConfirmUser/autoVerifyEmail), so users stay UNCONFIRMED
+      // and cannot sign in or receive tokens until they confirm the code.
       autoVerify: { email: true },
+      userVerification: {
+        emailStyle: cognito.VerificationEmailStyle.CODE,
+        emailSubject: "Verify your Itala email",
+        emailBody:
+          "Enter this 6-digit code to verify your email and finish creating your Itala account: {####}\n\nThis code expires after 24 hours. If you need a new one, choose Send a new code.",
+      },
       mfa: cognito.Mfa.OFF,
       passwordPolicy: {
         minLength: 8,
